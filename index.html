@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>공부 소풍</title>
+<meta name="theme-color" content="#1F2A5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="공부 소풍">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 글꼴 (폴더 안 fonts/ 에 들어 있어서 인터넷 없이도 돼요. 설정 ▸ 글꼴에서 바꿔요) -->
+<link rel="stylesheet" href="fonts/galmuri/galmuri.css">
+<link rel="stylesheet" href="fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="fonts/gowun-dodum/400.css">
+<link rel="stylesheet" href="fonts/jua/400.css">
+<link rel="stylesheet" href="fonts/hi-melody/400.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23CADBB5%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2720%27 text-anchor=%27middle%27%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#CADBB5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="공부 소풍">
+<meta property="og:title" content="공부 소풍 — 몸은 책상 앞에, 마음만은 친구들과 소풍">
+<meta property="og:description" content="카메라로 서로의 공부를 지켜보는 3인 공부방">
+<link rel="stylesheet" href="style.css">
+
+<!-- 라이브러리 (인터넷만 되면 돼요) -->
+<script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+<script src="https://unpkg.com/ml5@1.4.0/dist/ml5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.party@0.16.0/dist/p5.party.js"></script>
+</head>
+<body>
+
+<!-- 시작 화면: 누구인지 · 어디서 · 모델 주소 -->
+<div id="start">
+  <div class="win">
+    <div class="winBar"><span class="dots"><i></i><i></i><i></i></span><b>GONGBU PICNIC</b><span class="ver">공부 소풍 · v1</span></div>
+    <div class="winBody">
+      <h1>오늘은 <b>어디서</b> 공부할까?</h1>
+      <p class="sub">몸은 책상 앞에, 마음만은 친구들과 소풍</p>
+
+      <div class="duo">
+      <div class="card"><div class="cLbl">WHO ARE YOU <small>누구예요?</small></div><div class="row" id="whoRow"></div></div>
+      <div class="card"><div class="cLbl">STUDY <small>오늘 뭐 공부해요?</small></div><input id="subjStart" type="hidden" value="공부"><div class="chips" id="subjStartRow"></div></div>
+      </div>
+      <div class="card"><div class="cLbl">PLACE <small>어디서 공부할까요?</small></div><div class="row" id="placeRow"></div></div>
+      <div hidden><input id="tmUrl"><input id="tmSound"></div>   <!-- 예전 모델 주소 칸: 이제 안 써요 (코드가 찾는 자리라 숨겨서 남겨요) -->
+
+      <button class="pill dark" id="enter" type="button" disabled>들어가기 ▶</button>
+      <div id="status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 매점 채팅: 쉬는 곳에 있는 사람 화면에만 떠요 -->
+<div id="chat">
+  <div id="chatTitle"><span>매점 채팅</span><span class="chatR"><span id="chatLeft"></span><button id="chatX" type="button" aria-label="채팅 닫기">×</button></span></div>
+  <div id="chatLog"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatIn" type="text" placeholder="메시지 입력" maxlength="80">
+    <button id="chatMic" type="button" aria-label="말로 입력">🎙</button>
+    <button type="submit">보내기</button>
+  </form>
+</div>
+<button id="chatOpen" type="button">채팅 열기<span id="chatBadge"></span></button>
+
+<!-- 아래 버튼 줄: 동작 입력 대신 클릭으로 -->
+<div id="dock">
+  <button id="bRest" class="dk" type="button"><span>쉬러 가기</span></button>
+  <button id="bSubj" class="dk" type="button" title="지금 하는 공부 바꾸기"><span>공부: 정하기</span></button>
+  <button id="bMute" class="dk" type="button" title="꾹 누르고 있는 동안만 말이 전해져요 (스페이스바도 돼요)"><span>🎙 꾹 눌러 말하기</span></button>
+  <button id="bHello" class="dk" type="button"><span>인사</span></button>
+  <button id="bWake" class="dk" type="button"><span>귀신 보내기</span></button>
+  <i class="sep"></i>
+  <button id="bArch" class="dk" type="button" aria-label="주간 기록" title="주간 기록 (A)"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="#26302B"><rect x="2.5" y="9" width="4" height="9" rx="1"/><rect x="8" y="3" width="4" height="15" rx="1"/><rect x="13.5" y="6" width="4" height="12" rx="1"/><rect x="19" y="11" width="3" height="7" rx="1"/><rect x="1.5" y="20" width="21" height="2.4" rx="1.2"/></svg></span></button>
+  <button id="bSet" class="dk" type="button" aria-label="설정" title="설정"><span class="ic"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#26302B" fill-rule="evenodd" stroke="#26302B" stroke-width="1.2" stroke-linejoin="round" d="M19.30 8.98 L19.68 10.16 L22.21 10.63 L22.21 13.37 L19.68 13.84 L19.30 15.02 L19.30 15.02 L18.74 16.13 L20.19 18.25 L18.25 20.19 L16.13 18.74 L15.02 19.30 L15.02 19.30 L13.84 19.68 L13.37 22.21 L10.63 22.21 L10.16 19.68 L8.98 19.30 L8.98 19.30 L7.87 18.74 L5.75 20.19 L3.81 18.25 L5.26 16.13 L4.70 15.02 L4.70 15.02 L4.32 13.84 L1.79 13.37 L1.79 10.63 L4.32 10.16 L4.70 8.98 L4.70 8.98 L5.26 7.87 L3.81 5.75 L5.75 3.81 L7.87 5.26 L8.98 4.70 L8.98 4.70 L10.16 4.32 L10.63 1.79 L13.37 1.79 L13.84 4.32 L15.02 4.70 L15.02 4.70 L16.13 5.26 L18.25 3.81 L20.19 5.75 L18.74 7.87 L19.30 8.98Z M8.3 12a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0Z"/></svg></span></button>
+</div>
+
+<!-- 왼쪽 위 화살표: 나가기 -->
+<button id="bBack" type="button" aria-label="나가기" title="나가기">←</button>
+
+<!-- 왼쪽 위 장소 이름: 누르면 장소를 바꿔요 -->
+<div id="placeBox"><button id="placeBtn" type="button" aria-label="장소 바꾸기" title="장소 바꾸기"></button><div id="placeMenu"></div></div>
+
+<!-- 설정 -->
+<div id="settings">
+  <div class="sHead"><b>SETTINGS <small>설정</small></b><button id="sClose" type="button" aria-label="닫기">✕</button></div>
+
+  <div class="sSec"><div class="sLbl">PLACE <small>장소</small></div><div class="chips" id="sPlace"></div></div>
+  <div class="sSec"><div class="sLbl">SUBJECT <small>과목</small></div><input id="subjIn" type="hidden"><button id="subjApply" type="button" style="display:none"></button><div class="chips" id="sSubj"></div></div>
+  <div class="sSec"><div class="sLbl">STUDY <small>공부 시간</small></div><div class="chips" id="sStudy"></div></div>
+  <div class="sSec"><div class="sLbl">STATUS <small>내 상태</small></div><div class="chips" id="sState"></div></div>
+  <div class="sSec"><div class="sLbl">MY CAM <small>내 캠 공개</small></div><div class="chips" id="sCamView"></div></div>
+  <div class="sSec"><div class="sLbl">SOUND <small>알림 소리</small></div><div class="chips" id="sNotif"></div><div class="chips"><button id="sGhostTest" type="button">귀신 소리 들어보기</button></div></div>
+  <div class="sSec">
+    <div class="sLbl">CAMERA <small>인식 상태</small></div>
+    <div hidden><input id="tmUrl2"><button id="tmApply" type="button"></button><input id="tmSound2"><button id="sndApply" type="button"></button></div>
+    <div id="tmStat"></div>
+    <div class="sRow"><button id="sEyeCal" type="button">얼굴 다시 맞추기 (F)</button><button id="sEyeReset" type="button">자동</button></div>
+    <div class="sRow"><button id="sCam" type="button">카메라 화면 보기 / 숨기기</button></div>
+  </div>
+  <div class="sSec sRow2"><span>H · 키보드 도움말</span></div>
+</div>
+
+<!-- 공부 내용 바꾸기 (아래 독의 버튼) -->
+<div id="subjPop"><div class="sLbl">STUDY <small>과목</small></div><input id="subjIn2" type="hidden"><button id="subjApply2" type="button" style="display:none"></button><div class="chips" id="pSubj"></div></div>
+
+<!-- 친구 캠 보기 -->
+<div id="camView"><div class="cvHead"><b id="camViewName"></b><button id="camViewX" type="button" aria-label="닫기">✕</button></div><video id="camViewVid" autoplay playsinline muted></video><div id="camViewNote"></div></div>
+
+<!-- 순공 기록 (주간 막대 · 달력) -->
+<div id="archive"><div class="aBox">
+  <div class="aHead"><div id="archTabs"><button id="tabWeek" data-t="week" class="on" type="button">주간</button><button id="tabCal" data-t="cal" type="button">달력</button></div><small>이 브라우저에 저장돼요</small><button id="archX" type="button" aria-label="닫기">✕</button></div>
+  <div id="archWeek"><div id="archSum"></div><div id="archBars"></div><div id="archLeg"></div></div>
+  <div id="archCal" style="display:none">
+    <div class="calHead"><button id="calPrev" type="button" aria-label="이전 달">◀</button><b id="calTitle"></b><button id="calNext" type="button" aria-label="다음 달">▶</button></div>
+    <div id="calSum"></div><div id="calGrid"></div><div id="calDetail"></div>
+  </div>
+  <div id="archVs"><div class="vsHead"><b>우리 셋 비교</b><span id="vsTab"><button type="button" data-v="week" class="on">이번 주</button><button type="button" data-v="today">오늘</button></span></div><div id="vsRows"></div></div>
+  <div id="archNote">※ 지난 날들은 발표용 예시예요 · <button id="archClear" type="button">예시 지우기</button></div>
+</div></div>
+
+<!-- 나가기 확인 -->
+<div id="modal">
+  <div class="mBox">
+    <b>공부 소풍에서 나갈까요?</b>
+    <p>친구 화면에서 내 캐릭터가 사라지고, 카메라도 꺼져요.</p>
+    <div class="mBtns"><button id="mStay" type="button">계속 있기</button><button id="mLeave" type="button" class="danger">나가기</button></div>
+  </div>
+</div>
+
+<!-- H 키: 동작 도움말 -->
+<div id="help"></div>
+
+<script src="config.js"></script>
+<script>
+  // 친구 방(서버)에 못 붙으면 7초 뒤 혼자 연습 모드로 다시 열어요
+  setTimeout(function () { if (!window.__ready && !/demo/.test(location.search)) location.search = '?demo'; }, 7000);
+</script>
+<script src="font_sample.js"></script>
+<script src="sketch.js"></script>
+<div id="faceCal"><div class="win fcBox">
+  <div class="winBar"><span class="dots"><i></i><i></i><i></i></span><b>오늘 얼굴 맞추기</b><span class="ver" id="fcStep"></span></div>
+  <div class="fcBody">
+    <div class="fcCam"><video id="fcVid" autoplay muted playsinline></video><span class="fcBig" id="fcBig"></span><span class="fcLive" id="fcLive">얼굴 찾는 중</span></div>
+    <p class="fcMsg" id="fcMsg">카메라를 켜는 중이에요</p>
+    <p class="fcSub" id="fcSub">10초면 끝나요. 오늘 눈 크기를 재 두면 조는 걸 더 정확히 알아봐요.</p>
+    <div class="fcBar"><i id="fcProg"></i></div>
+    <div class="fcChk" id="fcChk"></div>
+    <p class="fcVals" id="fcVals"></p>
+    <div class="fcBtns"><button id="fcGo" type="button">시작하기</button><button id="fcSkip" type="button">건너뛰기</button></div>
+  </div>
+</div></div>
+<div id="rotate"><div class="rbox"><div class="rphone"></div><b>폰을 가로로 돌려 주세요</b><span>공부 소풍은 가로 화면에서 열려요.<br>화면 회전 잠금이 켜져 있으면 꺼 주세요.</span></div></div>
+</body>
+</html>

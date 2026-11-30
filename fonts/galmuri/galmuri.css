@@ -1,0 +1,3 @@
+/* 굵은 갈무리는 '할'이 '환'처럼 보여서 굵기 700도 보통 글꼴을 써요 */
+@font-face { font-family: 'Galmuri11'; src: url('Galmuri11.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Galmuri11'; src: url('Galmuri11.woff2') format('woff2'); font-weight: 700; font-display: swap; }
