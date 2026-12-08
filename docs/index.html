@@ -172,6 +172,8 @@ section.sec:nth-of-type(even){background:rgba(255,255,255,.4)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .again{position:absolute;right:10px;bottom:10px;z-index:3;font-family:var(--font);font-size:12px;background:var(--hi);border:2px solid var(--line);border-radius:3px;padding:3px 10px;cursor:pointer;display:none;box-shadow:var(--sh)}
 .fr.k4 .again{display:block}
+.again.need{animation:needp 1.1s ease-in-out infinite}
+@keyframes needp{50%{transform:scale(1.07);box-shadow:0 0 0 4px rgba(255,225,77,.45)}}
 .prog6{display:flex;gap:6px;justify-content:center;padding:9px;background:var(--panel2);border-top:2px solid var(--line)}
 .prog6 i{width:20px;height:6px;border:1.5px solid var(--line);border-radius:2px;background:#fff}
 .prog6 i.on{background:var(--hi)}
@@ -213,11 +215,12 @@ section.sec:nth-of-type(even){background:rgba(255,255,255,.4)}
 footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:13px}
 
 @media (max-width:900px){
- .scrolly{grid-template-columns:1fr}
- .screen{display:none}
- .step,.step:first-child,.step:last-child{min-height:0;padding:28px 0;justify-content:flex-start}
- .step .n{background:var(--hi)}
- .inl{display:block}
+ /* 좁은 화면: 화면 창은 위에 붙어 있고, 아래 글이 지나가면 화면(귀신·영상 포함)이 바뀌어요 */
+ .scrolly{display:block}
+ .screen{position:sticky;top:48px;z-index:5;background:var(--paper);padding:10px 0 14px;margin:0 -4px;box-shadow:0 14px 14px -10px var(--paper)}
+ .step,.step:first-child,.step:last-child{min-height:62vh;padding:18px 0 0;justify-content:flex-start;position:relative;z-index:1}
+ .step:last-child{min-height:80vh}
+ .inl{display:none}
  .w4,.rest{grid-template-columns:1fr}
  .moves{grid-template-columns:1fr 1fr}
  .row{grid-template-columns:1fr}
@@ -239,6 +242,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
  .fx i{animation:none!important;opacity:.8!important}
  #hDusk{opacity:0!important} #hNight,.lit{opacity:1!important}
  .scrolly{grid-template-columns:1fr}
+ .tag,h2{break-after:avoid} #s5{break-inside:avoid}
  .screen{display:none}
  .step,.step:first-child,.step:last-child{min-height:0;padding:22px 0;break-inside:avoid}
  .step .n{background:var(--hi)}
@@ -299,7 +303,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
 
 <div class="w4">
  <div class="up"><p class="k"><b>WHO</b><span>누가 쓰나요?</span></p><p class="t">같이 공부하는 세 친구, <span class="dot" style="background:var(--blue)"></span>지은 · <span class="dot" style="background:var(--yellow)"></span>소정 · <span class="dot" style="background:var(--pink)"></span>수빈이 써요. 익명의 여러 사람이 아니라 우리 셋만을 위해 만들었어요.</p></div>
- <div class="up" style="--d:.1s"><p class="k"><b>WHEN · WHERE</b><span>언제, 어디서 쓰나요?</span></p><p class="t">시험 기간이나 과제 마감 전에 써요. 각자 집이나 카페에서 노트북을 켜 두고, 오래 같이 공부할 때예요.</p></div>
+ <div class="up" style="--d:.1s"><p class="k"><b>WHEN · WHERE</b><span>언제, 어디서 쓰나요?</span></p><p class="t">시험 기간이나 과제 마감 전에 써요. 각자 집이나 카페에서 노트북을 켜 두고, 같이 공부할 때예요.</p></div>
  <div class="up" style="--d:.2s"><p class="k"><b>WHY</b><span>왜 만들었나요?</span></p><p class="t">줌으로 같이 공부하면 수다만 떨다 끝나는 날이 많았어요. 오래 앉아 있다 보면 조는 친구도 생겼고요.</p></div>
  <div class="up" style="--d:.3s"><p class="k"><b>WHAT</b><span>무엇을 하나요?</span></p><p class="t">공부 자리와 쉬는 곳이 나뉜 장소에 셋이 함께 앉아요. 수다는 쉬는 곳에서만 떨고, <mark>졸고 있는 친구는 귀신을 보내 깨워요.</mark></p></div>
 </div>
@@ -324,7 +328,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
   <span class="zone" style="left:2.5%;top:14%">공부 자리<small>채팅 없이 공부만 해요</small></span>
   <span class="zone" style="right:2.5%;top:14%;text-align:right">쉬는 곳<small>10분 · 채팅은 여기서만</small></span>
  </div>
- <div class="cap">얼굴 대신 캐릭터가 앉아 있고, 카메라가 읽은 상태(공부 중 · 조는 중 · 딴짓)만 보여요. 캐릭터를 누르면 그 친구의 캠이 잠깐 보여요.</div>
+ <div class="cap">얼굴 대신 캐릭터가 앉아 있고, 카메라가 읽은 상태(공부 중 · 조는 중)만 보여요. 캐릭터를 누르면 그 친구의 캠이 잠깐 보여요.</div>
 </div>
 </div>
 
@@ -343,7 +347,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
 
 <div class="blk">
  <p class="lbl">▶ 왜 이 장소 3곳일까요?</p>
- <p class="lead">셋이 같이 가고 싶었던 곳 중에서, <mark>공부 자리와 쉬는 곳이 자연스럽게 나뉘는 곳</mark>만 남겼어요. 앱에서는 실제 시각에 맞춰 낮 · 노을 · 밤으로 바뀌어요.</p>
+ <p class="lead">셋이 같이 갔던 곳 중에서, <mark>공부 자리와 쉬는 곳이 자연스럽게 나뉘는 곳</mark>만 남겼어요. 앱에서는 실제 시각에 맞춰 낮 · 노을 · 밤으로 바뀌어요.</p>
  <div class="places">
   <div class="win pl up"><div class="ph"><img src="img/p/hangang_day.jpg" alt="한강"><img class="t1" src="img/p/hangang_dusk.jpg" alt=""><img class="t2" src="img/p/hangang_night.jpg" alt=""></div>
    <div class="pad"><h3>한강</h3><dl><dt class="s">공부</dt><dd>돗자리 위 테이블</dd><dt class="r">쉬는 곳</dt><dd>편의점 앞 파라솔</dd></dl></div></div>
@@ -361,9 +365,9 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
   <div class="win mv"><div class="real">열 손가락 펴기</div><div class="then">▼</div><div class="app">쉬러 가기</div></div>
   <div class="win mv"><div class="real">돌아가기 손짓</div><div class="then">▼</div><div class="app">자리로 돌아오기</div></div>
   <div class="win mv"><div class="real">“일어나!”</div><div class="then">▼</div><div class="app">귀신 보내기</div></div>
-  <div class="win mv"><div class="real">눈 감김 · 폰</div><div class="then">▼</div><div class="app">조는 중 · 딴짓</div></div>
+  <div class="win mv"><div class="real">눈 감김</div><div class="then">▼</div><div class="app">조는 중</div></div>
  </div>
- <p class="hint">옆을 보거나 다른 창을 보는 건 자료를 보는 걸 수도 있어서 딴짓으로 치지 않아요.</p>
+ <p class="hint">폰이나 옆을 보는 건 판정하지 않아요. 자료를 보는 걸 수도 있어서, 조는 것만 확실하게 잡아요.</p>
 </div>
 </div></section>
 
@@ -419,7 +423,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
 
 <p class="grpT">▶ 직접 써 보며 고친 것</p>
 <div class="fb">
- <div class="row up"><div class="who">눈 감김 판정</div><div class="be">잠깐 눈을 감거나 고개만 숙여도 조는 중이 되고, 사람마다 눈 크기가 달라 판정이 들쭉날쭉했어요.</div><div class="ar">▶</div><div class="af">들어올 때 <strong>내 얼굴을 먼저 맞추고</strong>, 확실히 감은 뒤 <strong>12초</strong>가 지나야 조는 중이 돼요. 고개 숙임은 판정에서 뺐어요.</div></div>
+ <div class="row up"><div class="who">눈 감김 판정</div><div class="be">잠깐 눈을 감거나 고개만 숙여도 조는 중이 되고, 사람마다 눈 크기가 달라 판정이 들쭉날쭉했어요.</div><div class="ar">▶</div><div class="af">들어올 때 <strong>내 얼굴을 먼저 맞추고</strong>, 확실히 감은 뒤 <strong>12초</strong>가 지나야 조는 중이 돼요.<span style="display:block;margin-top:.6em;font-size:.92em;opacity:.8"><strong>아쉬운 점:</strong> 우리 셋에게는 잘 맞게 수정되었지만, 눈 모양과 크기는 사람마다 달라서 다른 사람이 쓰면 눈을 뜨고 있어도 감은 걸로 판정될 수 있어요.</span></div></div>
  <div class="row up"><div class="who">할 일 고르기</div><div class="be">친구가 지금 무슨 작업을 하는지 보이는 칸이 있으면 좋겠다고 생각했어요.</div><div class="ar">▶</div><div class="af"><strong>작업 · 공부 · 인강</strong> 중에 고르면, 책상 위가 노트북 · 노트 · 태블릿으로 바뀌어요.</div></div>
  <div class="row up"><div class="who">너무 자주 쉬기</div><div class="be">아무 때나 쉬러 갈 수 있고 쉬는 시간도 바꿀 수 있어서, 자꾸 쉬게 됐어요.</div><div class="ar">▶</div><div class="af">쉬는 시간은 <strong>10분 고정</strong>이에요. 공부 시간을 다 채우기 전에 쉬러 가려고 하면 <strong>몇 분 남았는지</strong> 알려 줘요.</div></div>
  <div class="row up"><div class="who">말하기</div><div class="be">음소거를 한 번 풀면 그대로 켜 두고 계속 수다를 떨게 됐어요.</div><div class="ar">▶</div><div class="af">버튼을 <strong>꾹 누르는 동안만</strong> 말이 전해져요. 손을 떼면 바로 음소거예요.</div></div>
@@ -433,7 +437,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
 <h2>실사용 영상</h2>
 <div class="win" style="margin-top:36px"><div class="bar"><span class="dots"><i></i><i></i><i></i></span>공부 소풍 — 실사용 영상</div>
  <!-- 영상이 준비되면 아래 vbox 안을 <iframe src="유튜브 임베드 주소" allowfullscreen></iframe> 로 바꾸세요 -->
- <div class="vbox"><div><div class="play">▶</div>영상 링크는 여기에 넣어요</div></div>
+ <div class="vbox"><div><div class="play">▶</div><a id="vlink" href="https://drive.google.com/file/d/1H-8aRjGourjhZ0nLxhhS3zaCGx_3zRCq/view?usp=sharing" target="_blank" style="color:inherit">영상 보기: https://drive.google.com/file/d/1H-8aRjGourjhZ0nLxhhS3zaCGx_3zRCq/view?usp=sharing</a><br><a href="https://gongbu-picnic.pages.dev" target="_blank" style="color:inherit">웹앱: gongbu-picnic.pages.dev</a></div></div>
 </div>
 </div></section>
 
@@ -509,6 +513,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
   if(k===6){ try{v5.currentTime=0; var q=v5.play(); if(q&&q.catch) q.catch(function(){})}catch(e){} } else { try{v5.pause()}catch(e){} }
  }
  function pick(){ var mid=innerHeight/2, best=null, bd=1e9;
+  if(innerWidth<=900){ var sb=$('.screen').getBoundingClientRect().bottom; mid=sb+(innerHeight-sb)*.35; }
   steps.forEach(function(s){ var r=s.querySelector('h3').getBoundingClientRect(), d=Math.abs((r.top+r.bottom)/2-mid); if(d<bd){bd=d;best=s} });
   if(best && bd<innerHeight*.6) setStep(+best.dataset.k, best.dataset.t); }
 
@@ -518,7 +523,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
  function stopGhost(){ timers.forEach(clearTimeout); timers=[]; cancelAnimationFrame(raf); G=null; cx.clearRect(0,0,gc.width,gc.height);
   bub.classList.remove('on'); toast.classList.remove('on'); fr.classList.remove('shake'); if(aud){try{aud.pause();aud.currentTime=0}catch(e){}} }
  function ghostScene(){
-  stopGhost(); show(4);
+  stopGhost(); show(5);
   later(function(){bub.classList.add('on')},500);
   later(function(){bub.classList.remove('on'); startGhost()},1500);
  }
@@ -526,7 +531,7 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
   var r=fr.getBoundingClientRect(), dpr=Math.min(2,devicePixelRatio||1); gc.width=r.width*dpr; gc.height=r.height*dpr;
   G={t0:performance.now()};
   if(!reduce){ fr.classList.remove('shake'); void fr.offsetWidth; fr.classList.add('shake'); }
-  try{ if(!aud){aud=new Audio('snd/ghost.mp3');aud.preload='auto'} aud.currentTime=0; var pr=aud.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){}
+  try{ getAud(); aud.muted=false; aud.currentTime=0; var pr=aud.play(); if(pr&&pr.then) pr.then(function(){ again.classList.remove('need'); again.textContent='▶ 소리와 함께 다시 보기'; },function(){ again.classList.add('need'); again.textContent='🔊 눌러서 소리와 함께 보기'; }); }catch(e){}
   raf=requestAnimationFrame(drawFx);
  }
  function ghostShape(x,y,s,a,t){
@@ -557,7 +562,13 @@ footer{padding:48px 0 60px;text-align:center;font-family:var(--font);font-size:1
   if(p>.42&&p<.5&&Math.floor(now/70)%2){ cx.fillStyle='rgba(255,255,255,'+(.35*a)+')'; cx.fillRect(0,0,W,H); }
   raf=requestAnimationFrame(drawFx);
  }
- $('#again').addEventListener('click',function(){ ghostScene() });
+ var again=$('#again');
+ again.addEventListener('click',function(){ ghostScene() });
+ /* 소리 잠금 풀기: 브라우저는 사람이 한 번 누르기 전엔 소리를 막아요. 페이지 어디든 처음 누르면 귀신 소리를 미리 깨워 둬요 */
+ function getAud(){ if(!aud){ aud=new Audio('snd/ghost.mp3'); aud.preload='auto'; } return aud; }
+ function unlock(){ try{ var a=getAud(); if(G) return; a.muted=true; var q=a.play(); if(q&&q.then) q.then(function(){ if(!G){a.pause();a.currentTime=0;} a.muted=false; },function(){ a.muted=false; }); }catch(e){} 
+  ['pointerdown','touchend','keydown'].forEach(function(t){ removeEventListener(t,unlock,true) }); }
+ ['pointerdown','touchend','keydown'].forEach(function(t){ addEventListener(t,unlock,true) });
  onScroll();
 })();
 </script>

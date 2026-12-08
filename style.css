@@ -358,3 +358,7 @@ body > canvas, main > canvas { position: fixed !important; left: 0; top: 0; widt
 .msg.old { opacity: .6; }
 .msg .tm { font-weight: 400; margin-left: 6px; opacity: .8; }
 .chatDiv { align-self: stretch; text-align: center; font-size: 10.5px; color: var(--sub); margin: 4px 0; border-top: 1px dashed #B9C7C8; padding-top: 3px; }
+
+/* 시작 창: 친구들이 먼저 와 있는 장소 표시 */
+.place { position: relative; }
+.place .fhere { position: absolute; top: 8px; left: 8px; background: #FFE14D; border: 2px solid var(--line); border-radius: 3px; padding: 2px 8px; font-size: 12px; box-shadow: 2px 2px 0 rgba(0,0,0,.2); }

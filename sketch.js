@@ -25,7 +25,7 @@ const GESTURE_TEXT = {
   fist: ['입 앞에서 주먹', '음소거했어요 · 캐릭터는 계속 공부해요'],
   open: ['손 펴기', '음소거를 풀었어요'],
   raise: ['머리 위로 손 들기', '할 말 있어요를 띄웠어요'],
-  clap: ['깨우기', '졸거나 딴짓하는 친구에게 귀신을 보냈어요'],
+  clap: ['깨우기', '조는 친구에게 귀신을 보냈어요'],
   back: ['엄지 눕혀서 가자', '쉬다가 자리로 돌아가요'],
 };
 const CLICK_CHIP = { wave: '인사', ten: '쉬는 시간', fist: '음소거', open: '음소거 해제', raise: '손 들기', clap: '귀신 보내기', back: '돌아가기' };
@@ -41,10 +41,11 @@ let fontStack = FALLBACK_FONT;
 const KEYS = { '1': 'wave', '2': 'ten', '3': 'fist', '4': 'open', '5': 'raise', '6': 'clap', '-': 'back', '7': 'sleep', '8': 'phone', '9': 'study', '0': 'away' };
 const HELP = [
   ['1', '손 흔들기 (띠링)'], ['2', '열 손가락 (쉬러 가기)'], ['3', '음소거 (버튼과 같아요)'], ['4', '음소거 해제'], ['5', '손 들기 (할 말 있어요)'],
-  ['6', '깨우기 (졸거나 딴짓하는 친구에게 귀신 보내기)'], ['-', '왼손 엄지 눕히기 (쉬다가 자리로 돌아가기)'], ['7', '졸기'], ['Z', '졸기 켜고 끄기 (시연용)'], ['F', '얼굴 다시 맞추기'], ['G', '내 화면에 귀신 오게 해 보기'], ['N', '알림 소리 켜기 / 끄기 (대화창 소리는 그대로)'], ['8', '폰 보기'], ['9', '공부 중'], ['0', '자리 비움'], ['C', '내 카메라 화면 보기 / 숨기기'], ['D', '카메라 창에 자세한 숫자 · 이유 보기 (고칠 때만)'], ['[ ]', '시각 −1시간 / +1시간 (연습용)'], ['H', '이 도움말'], ['Esc', '창 닫기'],
+  ['6', '깨우기 (조는 친구에게 귀신 보내기)'], ['-', '왼손 엄지 눕히기 (쉬다가 자리로 돌아가기)'], ['7', '졸기'], ['Z', '졸기 켜고 끄기 (시연용)'], ['F', '얼굴 다시 맞추기'], ['G', '내 화면에 귀신 오게 해 보기'], ['N', '알림 소리 켜기 / 끄기 (대화창 소리는 그대로)'], ['9', '공부 중'], ['0', '자리 비움'], ['C', '내 카메라 화면 보기 / 숨기기'], ['D', '카메라 창에 자세한 숫자 · 이유 보기 (고칠 때만)'], ['[ ]', '시각 −1시간 / +1시간 (연습용)'], ['H', '이 도움말'], ['Esc', '창 닫기'],
 ];
 const QS = new URLSearchParams(location.search);
-const PRESENT = QS.has('present');                           // 발표용: 바로 지은으로 입장, 소정·수빈은 이미 들어와 있어요
+const PRESENT = QS.has('present');
+const FLOW = PRESENT && QS.has('flow');                       // 발표용 + 처음부터: 시작 창·얼굴 맞추기를 그대로 거치고, 친구는 키로 조종해요                           // 발표용: 바로 지은으로 입장, 소정·수빈은 이미 들어와 있어요
 const FAKE = !!CONFIG.FAKE_FRIENDS && !QS.has('real');             // 친구들이 이미 접속한 걸로 보여주기(진짜 접속은 ?real)
 let DEMO = QS.has('demo') || PRESENT || FAKE;                                   // 혼자 연습: 친구 둘을 가짜로 움직여요
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
@@ -61,7 +62,7 @@ let bots = [];
 let partyReady = false;
 let started = false;
 let place = null;           // 지금 보이는 장소 (과반수가 말한 곳)
-let pickedIdx = -1, pickedPlace = null;
+let pickedIdx = -1, pickedPlace = null, startPlaceTouched = false;
 let video = null, classifier = null, camOK = false, tmReady = false;
 let classifier2 = null, gate2 = { ok: false, idleUntil: 0, note: '' };   // 두 번째 모델(선택): '그냥 있음'을 알려주는 용도
 let armed = {}, why = '', lastLabel = '', lastConf = 0, lastSecond = '', lastMargin = 1;
@@ -103,7 +104,8 @@ function preload() {
 
 function setup() {
   createCanvas(...viewSize());
-  pixelDensity(Math.min(2, window.devicePixelRatio || 1));
+  pixelDensity(Math.min(CONFIG.MAX_PD || 1.5, window.devicePixelRatio || 1));   // 레티나에서 2배로 그리면 무거워서 1.5배까지만
+  frameRate(CONFIG.FPS || 30);                                                     // 1초에 30번만 그려요 (인식 모델이 쓸 여유를 남겨요)
   window.__ready = true;
   buildStart(); buildStartSubj(); fitStart(); setTimeout(fitStart, 300); setTimeout(fitStart, 1200);
   initFont();
@@ -124,7 +126,8 @@ function setup() {
   $('tmSound').value = QS.get('sound') || localStorage.getItem('gs_tm_snd') || CONFIG.TM_SOUND_URL || '';
   $('tmUrl').value = QS.get('tm') || localStorage.getItem('gs_tm') || CONFIG.TM_URL || '';
   setInterval(refreshStart, 600);
-  if (PRESENT) setTimeout(() => { pickedIdx = 0; pickedPlace = CONFIG.PLACES[QS.get('place')] ? QS.get('place') : 'hangang'; refreshStart(); enter(); }, 700);
+  if (PRESENT && !FLOW) setTimeout(soundHint, 1500);
+  if (PRESENT && !FLOW) setTimeout(() => { pickedIdx = 0; pickedPlace = CONFIG.PLACES[QS.get('place')] ? QS.get('place') : 'hangang'; refreshStart(); enter(); }, 700);
 
   window.__app = { trigger, setPosture, leave, applyFont, snapshot: () => ({ me: JSON.parse(JSON.stringify(me)), place, zoomT, cycleSec, started, guests: players().map(g => ({ idx: g.idx, zone: g.zone, state: g.state })) }) };
 }
@@ -175,7 +178,7 @@ function buildStart() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'place'; b.dataset.k = k;
     b.innerHTML = '<img alt="" src="assets/bg/' + k + '_day.jpg"><span>' + CONFIG.PLACES[k].ko + '<small>쉬는 곳 · ' + CONFIG.PLACES[k].rest + '</small></span>';
-    b.onclick = () => { pickedPlace = k; refreshStart(); };
+    b.onclick = () => { pickedPlace = k; startPlaceTouched = true; refreshStart(); };
     pr.appendChild(b);
   }
 }
@@ -187,12 +190,22 @@ function refreshStart() {
     b.disabled = taken; b.classList.toggle('on', pickedIdx === i);
   });
   document.querySelectorAll('.place').forEach(b => b.classList.toggle('on', pickedPlace === b.dataset.k));
+  { const fp = friendsPlace(); document.querySelectorAll('.place').forEach(b => { let t = b.querySelector('.fhere'); if (fp === b.dataset.k) { if (!t) { t = document.createElement('span'); t.className = 'fhere'; t.textContent = '친구들이 여기 있어요'; b.appendChild(t); } } else if (t) t.remove(); });
+    if (fp && !startPlaceTouched) { pickedPlace = fp; document.querySelectorAll('.place').forEach(b => b.classList.toggle('on', pickedPlace === b.dataset.k)); } }
   const ok = pickedIdx >= 0 && pickedPlace && (DEMO || partyReady);
   $('enter').disabled = !ok;
   $('status').textContent = DEMO ? '혼자 연습 중이에요 (친구 연결이 안 됐어요)' : (partyReady ? '친구들과 연결됐어요' : '친구 방에 연결하는 중…');
 }
+function friendsPlace() {                                                 // 이미 들어와 있는 친구들이 있는 장소 (제일 많은 곳 · 같으면 먼저 온 친구 쪽)
+  if (DEMO) return null;
+  const os = (guests || []).filter(g => g && g !== me && g.idx >= 0 && g.idx !== pickedIdx && g.vote && CONFIG.PLACES[g.vote]);
+  if (!os.length) return null;
+  const cnt = {}; os.forEach(g => { cnt[g.vote] = (cnt[g.vote] || 0) + 1; });
+  return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || os.findIndex(g => g.vote === a) - os.findIndex(g => g.vote === b))[0];
+}
 async function enter() {
   localStorage.setItem('gs_tm', $('tmUrl').value.trim());
+  { const fp = friendsPlace(); if (fp && fp !== pickedPlace) { pickedPlace = fp; setTimeout(() => showToast('장소', '친구들이 있는 ' + CONFIG.PLACES[fp].ko + '(으)로 들어왔어요', 3000), 1200); } }   // 친구가 먼저 와 있으면 그 장소로 같이 들어가요
   audio();
   me.idx = pickedIdx; me.name = PEOPLE[pickedIdx].name; me.zone = 'study'; me.state = 'study'; me.muted = false; me.restEnd = 0; me.handAt = 0; me.talkAt = 0; me.vote = pickedPlace; setSubject(($('subjStart') && $('subjStart').value.trim()) || lsGet('gs_subject', ''), true);
   place = pickedPlace;
@@ -206,7 +219,7 @@ async function enter() {
   $('dock').classList.add('show'); dockWake(); $('bBack').classList.add('show'); $('placeBox').classList.add('show'); buildPlaceMenu(); $('tmUrl2').value = $('tmUrl').value.trim(); $('tmSound2').value = soundUrl(); buildSettings();
   stopRecog(recogPlace);
   emit('hello', { idx: me.idx });
-  if (CONFIG.FACE_CAL && !PRESENT) startFaceCal();   // 들어올 때마다 얼굴을 다시 맞춰요 (건너뛰면 지난번 값을 그대로 써요)
+  if (CONFIG.FACE_CAL && (!PRESENT || FLOW)) startFaceCal();   // 들어올 때마다 얼굴을 다시 맞춰요 (건너뛰면 지난번 값을 그대로 써요)
 }
 
 // ── 카메라 + Teachable Machine ────────────────────────────────
@@ -321,12 +334,21 @@ function stopMic() {
 }
 // ── 포즈 모델(ml5 bodyPose) : 머리 위로 손 들기 ────────────────
 // 사진 모델 말고 몸의 관절 위치(눈 · 어깨 · 손목)를 직접 읽어요. 손목이 눈보다 확실히 위에 있으면 '손 들기'예요. 따로 학습할 필요가 없어요.
+// 인식 모델을 쉬지 않고 돌리면 화면이 버벅여요 → 정한 횟수만큼만 돌려요 (창이 숨겨지면 쉬어요)
+function throttle(model, cb, fps) {
+  const loop = async () => {
+    if (!model || (model !== bodyPose && model !== handPose)) return;   // 모델을 끄거나 바꾸면 멈춰요
+    try { if (!document.hidden && video && video.elt && video.elt.videoWidth) cb(await model.detect(video)); } catch (e) { }
+    setTimeout(loop, 1000 / fps);
+  };
+  loop();
+}
 let bodyPose = null, poseKp = null, poseHold = 0, poseWhy = '';
 function startPose() {
   const needRaise = CONFIG.POSE_RAISE && !(CONFIG.DISABLED || []).includes('raise');
   if ((!needRaise && !CONFIG.SLEEP_AUTO && CONFIG.GESTURE_ENGINE === 'tm') || bodyPose || !(window.ml5 && ml5.bodyPose)) return;
   try {
-    bodyPose = ml5.bodyPose('MoveNet', { flipped: true }, () => { bodyPose.detectStart(video, onPoses); });
+    bodyPose = ml5.bodyPose('MoveNet', { flipped: true }, () => { throttle(bodyPose, onPoses, CONFIG.POSE_FPS || 2); });   // 어깨(자리 비움)만 보면 돼서 1초에 2번
   } catch (e) { console.warn('포즈 모델을 못 불러왔어요', e); bodyPose = null; }
 }
 function stopPose() { try { if (bodyPose && bodyPose.detectStop) bodyPose.detectStop(); } catch (e) { } bodyPose = null; poseKp = null; poseHold = 0; poseWhy = ''; sleepSince = 0; sleepLast = null; sleepEma = 0; autoSleep = false; }
@@ -344,7 +366,7 @@ async function startHands() {
     if (rt === 'mediapipe' && !window.Hands) await loadScript((opt.solutionPath || 'https://cdn.jsdelivr.net/npm/@mediapipe/hands') + '/hands.js');   // mediapipe 방식은 이 파일이 먼저 있어야 해요
     const hp = ml5.handPose(opt, () => {
       if (!hp.model) { console.warn('손 모델을 못 불러왔어요 (인터넷이 막혔나요? config.js HAND_RUNTIME 을 "mediapipe" 로 바꿔 보세요)'); lastLabel = '손 모델 못 불러옴'; return; }
-      handOK = true; tmReady = true; if (handPose) handPose.detectStart(video, onHands);
+      handOK = true; tmReady = true; if (handPose) throttle(handPose, onHands, CONFIG.HAND_FPS || 12);   // 손은 1초에 12번 (2초 유지 동작엔 충분)
     });
     handPose = hp;
   } catch (e) { console.warn('손 모델을 못 불러왔어요', e); handPose = null; lastLabel = '손 모델 못 불러옴'; }
@@ -566,7 +588,7 @@ function openCam(i) {
   clearTimeout(camTimer); camTimer = setTimeout(() => { if (camShown === i && !$('camViewVid').srcObject) { $('camViewNote').textContent = '연결이 안 돼요 (친구가 캠을 꺼뒀거나 네트워크가 막혔어요)'; } }, 9000);
   camAutoClose(i);
 }
-let camT = {};                                                         // 캐릭터마다 따로 뜨는 캠 (캐릭터 바로 아래)
+let camT = {}, camBaseS = 0;                                                         // 캐릭터마다 따로 뜨는 캠 (캐릭터 바로 아래)
 function stripSet(i, stream) {                                        // 친구 영상이 도착하면 그 칸에 붙여요
   const t = camT[i]; if (!t || !stream) return; const v = t.querySelector('video');
   v.srcObject = stream; v.play().catch(() => { }); t.classList.add('live');
@@ -592,9 +614,7 @@ function toggleAllTiles() { const any = Object.keys(camT).length; if (any) Objec
 function closeStrip() { Object.keys(camT).forEach(k => closeTile(+k)); }
 function placeTiles() {                                               // 원래 캠 창(260px) 그대로, 각자 캐릭터 아래에 · 겹치면 옆으로 비켜요
   const cv = document.querySelector('canvas'); const r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
-  const xsC = Object.keys(hitBoxes).map(k => (hitBoxes[k].x0 + hitBoxes[k].x1) / 2).sort((a, b) => a - b);
-  let sp = 1e9; for (let n = 1; n < xsC.length; n++) sp = Math.min(sp, xsC[n] - xsC[n - 1]);
-  const gap = 8, W = Math.round(Math.max(150, Math.min(230, (sp < 1e9 ? sp : 200) - gap))), list = [];   // 캐릭터 간격에 딱 맞는 크기
+  const gap = 8, W = Math.round(Math.max(150, Math.min(230, 240 * (camBaseS || 0.8) - gap))), list = [];   // 공부 자리 간격(240)에 맞춘 고정 크기 · 창 크기가 바뀔 때만 달라져요
   for (const k in camT) {
     const t = camT[k], b = hitBoxes[k]; if (!b) { t.style.display = 'none'; continue; }
     const tx = r.left + (b.x0 + b.x1) / 2 - W / 2, ty = r.top + b.y1 + 54;   // 캐릭터가 들썩여도 캠 창은 가만히
@@ -1127,7 +1147,7 @@ function freeBots(now) {
       const r = Math.random();
       if (b.zone === 'study') {
         if (r < CONFIG.BOT_P_SLEEP) { b.state = 'sleep'; }
-        else if (r < CONFIG.BOT_P_SLEEP + 0.14) b.state = 'phone';
+        else if (r < CONFIG.BOT_P_SLEEP + 0.14) b.state = 'study';
         else if (r < CONFIG.BOT_P_SLEEP + 0.14 + 0.22) { b.zone = 'rest'; b.state = 'study'; b.restEnd = now + rnd(CONFIG.BOT_REST_MS); }
         else if (r < CONFIG.BOT_P_SLEEP + 0.14 + 0.22 + CONFIG.BOT_P_OUT) { b.out = true; b.outUntil = now + rnd(CONFIG.BOT_OUT_MS); showToast('안녕!', b.name + '이 나갔어요'); }
         else { b.state = 'study'; }
@@ -1159,7 +1179,7 @@ function stepBots() {
     if (now >= b.next) {
       const r = Math.random();
       if (b.zone === 'study') {
-        if (r < 0.28) b.state = 'sleep'; else if (r < 0.42) b.state = 'phone'; else if (r < 0.58) { b.zone = 'rest'; b.restEnd = now + REST_MS; }
+        if (r < 0.28) b.state = 'sleep'; else if (r < 0.42) b.state = 'study'; else if (r < 0.58) { b.zone = 'rest'; b.restEnd = now + REST_MS; }
         else b.state = 'study';
       }
       b.next = now + 7000 + Math.random() * 7000;
@@ -1197,14 +1217,13 @@ function presentKey(k) {
     case 'w': if (su) { su.zone = 'study'; su.state = 'sleep'; } return true;
     case 'e': if (so) { so.zone = 'rest'; so.restEnd = now + REST_MS; } return true;
     case 'r': if (su) { su.zone = 'rest'; su.restEnd = now + REST_MS; } return true;
-    case 't': if (su) { su.zone = 'study'; su.state = 'phone'; } return true;
     case 'y': if (so) onChat({ from: 1, text: '라면 먹을 사람', t: now }); return true;
     case 'u': if (su) onChat({ from: 2, text: '과제 어디까지 했어?', t: now }); return true;
     case 'i': bots.forEach(b => { b.zone = 'study'; b.state = 'study'; }); return true;
   }
   return false;
 }
-const HELP_P = [['Q / W', '소정 / 수빈이 졸아요'], ['E / R', '소정 / 수빈이 쉬러 가요'], ['T', '수빈이 폰 봐요'], ['Y / U', '소정 / 수빈이 한마디 (쉬는 곳에서)'], ['I', '친구들 모두 공부로 되돌리기']];
+const HELP_P = [['Q / W', '소정 / 수빈이 졸아요'], ['E / R', '소정 / 수빈이 쉬러 가요'], ['Y / U', '소정 / 수빈이 한마디 (쉬는 곳에서)'], ['I', '친구들 모두 공부로 되돌리기']];
 function buildHelp() { $('help').innerHTML = '<b>키보드로 연습</b><br>' + HELP.map(h => '<b>' + h[0] + '</b> ' + h[1]).join('<br>') + (PRESENT ? '<br><br><b>발표용 · 친구 조종</b><br>' + HELP_P.map(h => '<b>' + h[0] + '</b> ' + h[1]).join('<br>') : ''); }
 
 // ── 글꼴 ──────────────────────────────────────────────────────
@@ -1278,7 +1297,7 @@ function buildSettings() {
   syncTimeChips();
   chipRow('sCamView', [{ k: 'on', label: '내 캠 보여주기 켜기' }, { k: 'off', label: '끄기' }], k => setCamAllow(k === 'on', true));
   chipRow('sNotif', [{ k: 'on', label: '알림 소리 켜기' }, { k: 'off', label: '알림 소리 끄기' }], k => setNotif(k === 'on', true));
-  chipRow('sState', ['study', 'sleep', 'phone', 'away'].map(k => ({ k, label: KO_STATE[k] })), k => setPosture(k));
+  chipRow('sState', ['study', 'sleep', 'away'].map(k => ({ k, label: KO_STATE[k] })), k => setPosture(k));
   applyFont((FONTS.find(f => fontStack.indexOf(f.css) === 0) || FONTS[0]).k);
   syncSettings(true);
 }
@@ -1432,7 +1451,7 @@ function syncDock(now) {
   syncSettings(false);
   if ($('settings').classList.contains('show') && millis() - statAt > 250) {
     statAt = millis();
-    $('tmStat').textContent = !video ? '카메라 꺼짐 · 브라우저에서 카메라를 허용했는지 확인해요' : ['손 ' + (handOK ? '✓' : '불러오는 중'), '얼굴 ' + (faceOK ? (faceNow && Date.now() - faceT < 1500 ? '✓ 눈 ' + jd.ear.toFixed(2) + ' (감음 기준 ' + eyeSureThr().toFixed(2) + (eyeCl ? ' · 맞춤' : '') + ')' : '✓ 얼굴이 안 보여요') : '불러오는 중'), '폰 ' + (objOK ? '✓' + (phoneAt && Date.now() - phoneAt < 3000 ? ' 보임 ' + Math.round(phoneConf * 100) + '%' : '') : '불러오는 중'), '목소리 ' + (soundOn ? '✓ ' + (soundNote || '') : '불러오는 중')].join(' · ');
+    $('tmStat').textContent = !video ? '카메라 꺼짐 · 브라우저에서 카메라를 허용했는지 확인해요' : ['손 ' + (handOK ? '✓' : '불러오는 중'), '얼굴 ' + (faceOK ? (faceNow && Date.now() - faceT < 1500 ? '✓ 눈 ' + jd.ear.toFixed(2) + ' (감음 기준 ' + eyeSureThr().toFixed(2) + (eyeCl ? ' · 맞춤' : '') + ')' : '✓ 얼굴이 안 보여요') : '불러오는 중'), (CONFIG.JUDGE_PHONE ? '폰 ' + (objOK ? '✓' + (phoneAt && Date.now() - phoneAt < 3000 ? ' 보임 ' + Math.round(phoneConf * 100) + '%' : '') : '불러오는 중') : null), '목소리 ' + (soundOn ? '✓ ' + (soundNote || '') : '불러오는 중')].filter(Boolean).join(' · ');
   }
 }
 function makeDrag(box, handle) {                      // 채팅창을 끌어서 옮길 수 있어요
@@ -1473,7 +1492,7 @@ function backNagStep(now) {                                    // 쉬는 시간�
   if (me.state === 'study' && !winAway) { backNag.next = Math.max(backNag.next, now + 1500); return; }   // 잘 하고 있으면 조용히
   if (now < backNag.next) return;
   backBell(); backNag.n++; backNag.next = now + CONFIG.BACK_NAG_S * 1000;
-  showToast('딴짓 중!', '쉬는 시간 끝났어요 · 공부로 돌아와요', 3000);
+  showToast('공부로 돌아와요!', '쉬는 시간이 끝났어요', 3000);
 }
 const popSnd = () => tone(740, 0, 0.12, 'triangle', 0.1);
 // 귀신 소리: 낮게 깔리는 울림 → 어긋난 높은 소리가 올라가다 → 쾅 하고 터져요 (파일 없이 WebAudio로 만들어요)
@@ -1482,6 +1501,23 @@ let ghostAud = null;
 function ghostAudio() { if (!ghostAud) { ghostAud = new Audio('assets/sound/ghost.wav'); ghostAud.preload = 'auto'; } return ghostAud; }
 // (예전엔 첫 클릭 때 소리를 미리 틀어 봤는데, 시작할 때 귀신 소리가 날 수 있어서 뺐어요. 파일은 불러오기만 해 둬요)
 window.addEventListener('load', () => { try { ghostAudio().load(); } catch (e) { } });
+// 소리 잠금 풀기: 브라우저는 사람이 한 번 누르기 전엔 소리를 막아요. 처음 누르거나 키를 칠 때 귀신 소리를 '소리 없이' 한 번 틀었다 멈춰서 풀어 둬요
+let soundOpen = false;
+function unlockSound() {
+  audio();
+  if (!soundOpen) {
+    try { const a = ghostAudio(); if (!ghost.on) { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { if (!ghost.on) { a.pause(); a.currentTime = 0; } a.muted = false; }).catch(() => { a.muted = false; }); } } catch (e) { }
+    soundOpen = true;
+  }
+  const h = document.getElementById('sndHint'); if (h) h.remove();
+}
+['pointerdown', 'keydown', 'touchend'].forEach(ev => window.addEventListener(ev, unlockSound, { capture: true, passive: true }));
+function soundHint() {                                                    // 발표용(?present)은 누르지 않고 바로 들어가서, 소리를 켜 달라는 안내를 띄워요
+  if (soundOpen || document.getElementById('sndHint')) return;
+  const d = document.createElement('div'); d.id = 'sndHint'; d.textContent = '🔊 화면을 한 번 눌러 주세요 · 귀신 소리가 켜져요';
+  d.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;background:#FFE14D;border:2px solid #2E3A3B;border-radius:3px;padding:8px 16px;font-size:14px;box-shadow:3px 3px 0 rgba(0,0,0,.25);cursor:pointer';
+  d.onclick = unlockSound; document.body.appendChild(d);
+}
 let ghostSoundOk = '';                                                                         // 디버그용: 어떤 방식으로 소리가 났는지
 function ghostSound(sec) {
   const a = ghostAudio(); a.muted = false; a.volume = Math.max(0, Math.min(1, CONFIG.SCARE_VOLUME)); a.currentTime = 0;
@@ -1572,7 +1608,7 @@ function draw() {
   zoomT = lerp(zoomT, rest ? 1 : 0, 0.06);
   const e = zoomT * zoomT * (3 - 2 * zoomT);
   const SP = CONFIG.SPOTS[place], zf = lerp(1, CONFIG.ZOOM_ON_REST ? 1.75 : 1, e);
-  const S = Math.min(width / 1600, height / 1000);                 // 장면 전체가 잘리지 않고 다 보이게 (남는 가장자리는 아래에서 흐린 배경으로 채워요)
+  const S = Math.min(width / 1600, height / 1000); camBaseS = S;     // 장면 전체가 잘리지 않고 다 보이게 (남는 가장자리는 아래에서 흐린 배경으로 채워요)
   curScale = S * zf;
   const viewW = width / curScale, viewH = height / curScale;
   const mid = (c, view, total) => view >= total ? total / 2 : constrain(c, view / 2, total - view / 2);
@@ -1649,12 +1685,21 @@ function updatePlace() {
 }
 const spotOf = (g, SP) => (g.zone === 'rest' ? SP.lounge : SP.study)[g.idx];
 
-function drawBg(u) {
+let bgCache = { cv: null, key: '' };
+function drawBg(u) {                                                     // 낮·노을·밤을 섞은 배경은 시간이 조금 바뀔 때만 다시 만들어 두고, 매번은 한 장만 그려요
   const day = imgs.bg[place + '_day'], dusk = imgs.bg[place + '_dusk'], night = imgs.bg[place + '_night'];
+  const key = place + '|' + (Math.round(u * 200) / 200);
+  if (bgCache.key !== key || !bgCache.cv) {
+    const W = dusk.width || 2400, H = dusk.height || 1500;
+    if (!bgCache.cv) bgCache.cv = document.createElement('canvas');
+    const cv = bgCache.cv; if (cv.width !== W) { cv.width = W; cv.height = H; }
+    const x = cv.getContext('2d'); x.globalAlpha = 1; x.drawImage(dusk.canvas, 0, 0, W, H);
+    if (u <= 1) { x.globalAlpha = 1 - u; x.drawImage(day.canvas, 0, 0, W, H); } else { x.globalAlpha = u - 1; x.drawImage(night.canvas, 0, 0, W, H); }
+    x.globalAlpha = 1; bgCache.key = key;
+  }
   const c = drawingContext;
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.drawImage(dusk.canvas, 0, 0, 1600, 1000);
-  if (u <= 1) { c.globalAlpha = 1 - u; c.drawImage(day.canvas, 0, 0, 1600, 1000); } else { c.globalAlpha = u - 1; c.drawImage(night.canvas, 0, 0, 1600, 1000); }
+  c.drawImage(bgCache.cv, 0, 0, 1600, 1000);
   c.restore();
 }
 // 쉬는 중엔 쉬는 곳(오른쪽 40%)만 또렷하게, 공부 자리(왼쪽 60%)는 어둡게 눌러요 (확대 대신 '거기로 시선이 모이는' 효과)
@@ -1922,6 +1967,7 @@ function netInfo() {
       const st = pc => pc ? pc.connectionState : '-';
       L.push(PEOPLE[g.idx].name + (g.bot ? '(연습)' : '') + '  소리 보내기 ' + st(tx[g.idx]) + ' · 받기 ' + st(rx[g.idx]) + ' · 캠 ' + (vrx[g.idx] ? st(vrx[g.idx]) : vtx[g.idx] ? '보내는중 ' + st(vtx[g.idx]) : '-'));
     });
+    if (window.__errs && window.__errs.length) { L.push('', '최근 오류'); window.__errs.slice(-4).forEach(x => L.push('  ' + x)); }
     netBox.textContent = L.join('\n');
   };
   draw(); netBox.t = setInterval(draw, 1000);
@@ -1930,3 +1976,9 @@ setInterval(() => {                                                       // 같
   if (!started || DEMO || !guests) return;
   if (guests.filter(g => g && g.idx === me.idx).length > 1 && !netInfo.warned) { netInfo.warned = 1; showToast('창이 두 개예요', PEOPLE[me.idx].name + '(으)로 다른 창이나 탭에서도 들어와 있어요. 하나만 남겨 주세요', 6000); }
 }, 5000);
+
+// 오류 기록: 발표·사용 중 생긴 오류를 모아 두고 I 키 연결 상태 창 맨 아래에 보여줘요 (디버깅용)
+window.__errs = [];
+function noteErr(m) { try { const t = new Date().toTimeString().slice(0, 8); window.__errs.push(t + ' ' + String(m).slice(0, 140)); if (window.__errs.length > 20) window.__errs.shift(); localStorage.setItem('gs_errs', JSON.stringify(window.__errs)); } catch (e) { } }
+window.addEventListener('error', e => noteErr((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', e => noteErr('promise: ' + (e.reason && (e.reason.message || e.reason.name) || e.reason)));
